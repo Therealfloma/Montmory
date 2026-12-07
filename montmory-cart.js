@@ -136,15 +136,13 @@
     if(view==='checkout')$('cartTitle').firstChild.textContent='Demo-Abschluss ';
     if(view==='success')$('cartTitle').firstChild.textContent='Abschluss bestätigt ';
   }
-  const euro=n=>n.toFixed(2).replace('.',',')+' €';
   $('cartDemoStart')?.addEventListener('click',async()=>{
     try{
       const marks=completed(await all());if(!marks.length&&!shopBoard())return;
       const summary=$('cartDemoSummary');summary.replaceChildren();
       addText(summary,'strong',`${units(marks)} Trail Marks · ${boardCount(marks)} Sammelboard(s)`);
-      const [low,high]=cartPrice(marks);addText(summary,'div',`Beispiel-Warenwert: ${euro(low)} – ${euro(high)}`);
       if(boardCount(marks))addText(summary,'div',boardDescription(marks));
-      addText(summary,'div','Versand noch offen · Lieferzeit beispielhaft 7–14 Werktage');
+      addText(summary,'div','Website im Aufbau · Keine echte Bestellung möglich');
       $('cartDemoConsent').checked=false;
       showCartView('checkout');dialog.scrollTop=0;
     }catch(e){setStatus('Demo konnte nicht geöffnet werden: '+e.message);}
@@ -161,17 +159,6 @@
   $('cartDemoReturn')?.addEventListener('click',()=>{showCartView('main');render().catch(e=>setStatus(e.message));});
   function svgImage(svg){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
   function addText(el,tag,value){const child=document.createElement(tag);child.textContent=value;el.append(child);return child;}
-  function cartPrice(marks){
-    let low=shopBoard()*59.9,high=shopBoard()*89.9;
-    const billed=new Set();
-    for(const m of completed(marks)){
-      if(m.bundleId){if(billed.has(m.bundleId))continue;billed.add(m.bundleId);if(m.bundle==='starter'){low+=99.9;high+=129.9;}else{low+=39.9;high+=49.9;}}
-      else if(m.bundle==='starter'){low+=99.9;high+=129.9;}
-      else if(m.bundle==='triple'){low+=39.9;high+=49.9;}
-      else{low+=qty(m)*14.9;high+=qty(m)*19.9;}}
-
-    return [low,high];
-  }
   async function render(){
     const marks=completed((await all()).sort((a,b)=>a.created-b.created)),list=$('cartItems');list.replaceChildren();
     const count=units(marks)+boardCount(marks);
@@ -191,14 +178,12 @@
       addText(totals,'h4','Deine Auswahl');
       addText(totals,'p',`${units(marks)} × Trail Mark · ${boardCount(marks)} × Sammelboard`);
       if(boardCount(marks))addText(totals,'p',boardDescription(marks));
-      const [low,high]=cartPrice(marks);const total=addText(totals,'p',`${euro(low)} – ${euro(high)}`);total.className='cart-total-value';
-      addText(totals,'p','Beispielpreise · Versand wird später festgelegt');
     }
     if(shopBoard()){
       const article=document.createElement('article');article.className='shop-cart-product';
       addText(article,'h4','MONTMORY Sammelboard');
       addText(article,'p','Motiv: '+boardStyleName(boardStyle()));
-      addText(article,'p',`${shopBoard()} Stück · je 59,90–89,90 € (Beispielpreis)`);
+      addText(article,'p',`${shopBoard()} Stück`);
       const controls=document.createElement('div');
       const select=document.createElement('select');select.setAttribute('aria-label','Anzahl Sammelboards');
       for(let i=1;i<=10;i++){const o=document.createElement('option');o.value=String(i);o.textContent=i+' Stück';select.append(o);}
@@ -209,7 +194,7 @@
     if(inProgress){
       const notice=document.createElement('article');notice.className='montmory-bundle-in-progress';
       addText(notice,'h4',inProgress.kind==='starter'?'Starterpaket in Gestaltung':'3er-Set in Gestaltung');
-      addText(notice,'p',`${inProgress.completed||0} von 3 Trail Marks gespeichert · Noch nicht im Warenwert enthalten`);
+      addText(notice,'p',`${inProgress.completed||0} von 3 Trail Marks gespeichert · Noch nicht vollständig gestaltet`);
       const resume=document.createElement('button');resume.type='button';resume.className='primary-button';resume.textContent=`Trail Mark ${Math.min(3,(inProgress.completed||0)+1)} gestalten`;
       resume.addEventListener('click',()=>{closeCart();sessionStorage.setItem('montmory-new-mark-step1','1');window.location.href=window.location.pathname+window.location.search+'#konfigurator';window.location.reload();});
       notice.append(resume);list.prepend(notice);
@@ -222,7 +207,6 @@
         const group=marks.filter(x=>x.bundleId===mark.bundleId).sort((a,b)=>(a.bundleIndex||0)-(b.bundleIndex||0));
         const article=document.createElement('article');article.className='cart-item montmory-bundle-item';
         addText(article,'h4',mark.bundle==='starter'?'Starterpaket · Board + 3 Trail Marks':'3er-Set · 3 Trail Marks');
-        const price=addText(article,'p',mark.bundle==='starter'?'99,90–129,90 € · Beispielpreis':'39,90–49,90 € · Beispielpreis');price.className='cart-item-price';
         if(mark.bundle==='starter'){
           addText(article,'p','1 × Sammelboard inklusive · Motiv: '+boardStyleName(mark.boardStyle));
         }
@@ -242,7 +226,6 @@
       const head=document.createElement('div');head.className='cart-item-header';
       addText(head,'h4',mark.bundle==='starter'?'Starterpaket · '+(mark.title||'Meine Tour'):mark.bundle==='triple'?'3er-Set · '+(mark.title||'Meine Tour'):(mark.title||'Mein Trail Mark'));addText(head,'span',`${qty(mark)} × Trail Mark`);article.append(head);
       const meta=addText(article,'p',`${mark.km||'–'} · ${mark.hm||'–'} · ${mark.date||'–'}`);meta.className='cart-item-meta';
-      const itemPrice=addText(article,'p',mark.bundle==='starter'?'Starterpaket mit Board: 99,90–129,90 € (Beispielpreis)':mark.bundle==='triple'?'3er-Set: 39,90–49,90 € (Beispielpreis)':'Beispielpreis pro Trail Mark: 14,90–19,90 €');itemPrice.className='cart-item-price';
 
       const quantityRow=document.createElement('div');quantityRow.className='cart-quantity-row';
       const quantityLabel=document.createElement('label');quantityLabel.textContent='Anzahl dieser Konfiguration';
